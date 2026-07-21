@@ -62,9 +62,19 @@ jobs:
           retention-days: 30
 
       # Pull the previously published report so Allure trend history carries across runs.
-      - name: Load published report (for Allure history)
+      # gh-pages does not exist on the first run — check first so the checkout never errors.
+      - name: Check for existing gh-pages
         if: ${{ !cancelled() }}
-        continue-on-error: true
+        id: ghpages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Load published report (for Allure history)
+        if: ${{ !cancelled() && steps.ghpages.outputs.exists == 'true' }}
         uses: actions/checkout@v4
         with:
           ref: gh-pages

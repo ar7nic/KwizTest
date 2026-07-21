@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Secrets — commit .env.example only
+.env
+.env.local
+.env.*.local
+
+# Playwright / Allure artifacts
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+playwright/.auth/
+local/
+
+# Stagehand self-managed action cache — warm-but-disposable, never committed.
+# (Committing changes constantly as the quiz mutates → noisy diffs.)
+.stagehand-cache/
+
+# Agent skills — NOT vendored. skills-lock.json IS committed; the skill content is
+# re-installed from it. .claude/skills is an absolute-path symlink (per-machine).
+.agents/skills/
+.claude/skills/
+.claude/settings.local.json
+
+# TypeScript build output
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

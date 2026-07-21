@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "sourceMap": false,
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": [
+    "utils/**/*.ts",
+    "pages/**/*.ts",
+    "components/**/*.ts",
+    "assistants/**/*.ts",
+    "asserts/**/*.ts",
+    "config/**/*.ts",
+    "helpers/**/*.ts",
+    "ai/**/*.ts",
+    "api/**/*.ts",
+    "step-handlers/**/*.ts",
+    "fixtures/**/*.ts",
+    "tests/**/*.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "allure-report", "allure-results", "test-results", ".stagehand-cache"]
+}

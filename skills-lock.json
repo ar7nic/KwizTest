@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "playwright-best-practices": {
+      "source": "ar7nic/playwright-bp-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "21b51e87400534a84137e6f5ffd9332747fab5c83c8fdcfce36a9f6d9fe17bc1"
+    }
+  }
+}

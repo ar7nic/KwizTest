@@ -1,0 +1,89 @@
+/**
+ * QuizPage — the ONLY home for the registration-quiz locators (locators-only layer, per
+ * the skill). The quiz is still recognition-driven: screens are identified by their
+ * `[data-step-name]` marker, not by position. QuizPage only *builds* selectors — deciding
+ * which step to run stays in `step-handlers/` + `QuizAssistant`.
+ *
+ * Recognition helpers return raw `Locator`s/primitives (the walk needs
+ * `isVisible`/`getAttribute`/`waitFor`, which `Element` does not expose); interaction
+ * helpers return a labelled {@link Element} so actions auto-log as a `test.step`.
+ */
+import type { Locator } from '@playwright/test';
+import { BasePage } from '../utils/BasePage';
+import type { Element } from '../utils/Element';
+
+const BOOKING_BUTTON = 'Забронювати урок';
+
+export interface StepButtonOptions {
+  first?: boolean;
+  exact?: boolean;
+}
+
+export class QuizPage extends BasePage {
+  protected readonly PAGE_NAME = 'Quiz';
+
+  stepContainer(name: string): Locator {
+    return this.page.locator(`[data-step-name="${name}"]`).first();
+  }
+
+  isStepVisible(name: string): Promise<boolean> {
+    return this.stepContainer(name).isVisible();
+  }
+
+  // Passed steps are unmounted in this SPA, so `:visible` returns the current one.
+  async currentStepName(): Promise<string | null> {
+    try {
+      return await this.page
+        .locator('[data-step-name]:visible')
+        .first()
+        .getAttribute('data-step-name', { timeout: 1_000 });
+    } catch {
+      return null;
+    }
+  }
+
+  async waitForStepHidden(name: string, timeout: number): Promise<void> {
+    await this.stepContainer(name).waitFor({ state: 'hidden', timeout });
+  }
+
+  isBookingVisible(): Promise<boolean> {
+    return this.page.getByRole('button', { name: BOOKING_BUTTON }).isVisible();
+  }
+
+  answerButtons(): Locator {
+    return this.page.getByRole('button');
+  }
+
+  stepButton(step: string, name: string, opts: StepButtonOptions = {}): Element {
+    const base = this.stepContainer(step).getByRole('button', { name, exact: opts.exact });
+    return this.el(`${step} → "${name}" button`, opts.first ? base.first() : base);
+  }
+
+  stepTextbox(step: string, name: string): Element {
+    return this.el(`${step} → "${name}" field`, this.stepContainer(step).getByRole('textbox', { name }));
+  }
+
+  stepTelInput(step: string): Element {
+    return this.el(`${step} → phone input`, this.stepContainer(step).locator('input[type="tel"]'));
+  }
+
+  stepEmailInput(step: string): Element {
+    return this.el(`${step} → email input`, this.stepContainer(step).locator('input[name="email"]'));
+  }
+
+  // The parent-role dialog has no data-step-name, so it is scoped by role, not by container.
+  parentRoleButton(): Element {
+    return this.el(
+      'parent-role dialog → "Я — мати або батько"',
+      this.page.getByRole('dialog').getByRole('button', { name: 'Я — мати або батько' }),
+    );
+  }
+
+  bookingButton(): Element {
+    return this.el('Booking button', this.page.getByRole('button', { name: BOOKING_BUTTON }));
+  }
+
+  closeModalButton(): Element {
+    return this.el('Close modal button', this.page.getByRole('button', { name: 'Close' }));
+  }
+}

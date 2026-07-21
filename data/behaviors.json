@@ -1,1 +1,1 @@
-{"uid":"b1a8273437954620fa374b796ffaacdd","name":"behaviors","children":[]}
+{"uid":"b1a8273437954620fa374b796ffaacdd","name":"behaviors","children":[{"name":"book a trial lesson and verify creation (auto-cancels in teardown) @book","uid":"7d08db844ad8a7aa","parentUid":"b1a8273437954620fa374b796ffaacdd","status":"broken","time":{"start":1784660513300,"stop":1784660603570,"duration":90270},"flaky":false,"newFailed":false,"newPassed":false,"newBroken":false,"retriesCount":2,"retriesStatusChange":false,"parameters":["chromium"],"tags":["book"]}]}

@@ -1,2 +1,2 @@
 "DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
-"","90292","book a trial lesson and verify creation (auto-cancels in teardown) @book","chromium","2026-07-22","broken","2026-07-22","","quiz-booking.spec.ts","",""
+"","33932","book a trial lesson and verify creation (auto-cancels in teardown) @book","chromium","2026-07-22","failed","2026-07-22","","quiz-booking.spec.ts","",""

@@ -1,4 +1,0 @@
-[quiz] self-heal changed @user-info-phone via random-fallback → "(no actionable button)"
-[quiz] self-heal changed @user-info-phone via random-fallback → "(no actionable button)"
-[quiz] self-heal changed @user-info-phone via random-fallback → "(no actionable button)"
-[quiz] self-heal changed @user-info-phone via random-fallback → "(no actionable button)"

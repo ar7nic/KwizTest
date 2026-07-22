@@ -67,6 +67,20 @@ export class QuizPage extends BasePage {
     return this.el(`${step} → phone input`, this.stepContainer(step).locator('//input[@type="tel"]'));
   }
 
+  // intl-tel-input country selector button (lives inside the step container).
+  stepCountryButton(step: string): Element {
+    return this.el(`${step} → country selector`, this.stepContainer(step).locator('button.iti__selected-country'));
+  }
+
+  // intl-tel-input country option. The dropdown renders OUTSIDE the step container (near the
+  // page root), so this is scoped page-wide, not by container.
+  countryOption(code: string): Element {
+    return this.el(
+      `country option "${code}"`,
+      this.page.locator(`li.iti__country[data-country-code="${code}"]`).first(),
+    );
+  }
+
   stepEmailInput(step: string): Element {
     return this.el(`${step} → email input`, this.stepContainer(step).locator('//input[@name="email"]'));
   }

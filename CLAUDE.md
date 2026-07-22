@@ -94,8 +94,13 @@ vs `randomizers.ts` (`randomPhone`/`randomEmail`/`randomPick`). Slot cleanup rep
 - **Step style is intentional and split by layer** — `assistants/` use the `@step` decorator;
   `asserts/` use manual `test.step('ASSERT …')` (dynamic titles). Do not unify them.
 - Allure uses **`detail: true`** on purpose — do not revert.
-- Phone step: the widget already owns `+380` → type only the NATIONAL digits, key-by-key
-  (`pressSequentially`), or the submit button stays disabled.
+- Phone step (intl-tel-input): the widget validates against the SELECTED country, and the geo
+  default varies by runner (Ukraine locally, **US on CI** → any `+380` number reads as invalid).
+  So the handler must (1) force Ukraine via the country dropdown (`stepCountryButton` →
+  `countryOption('ua')`; the dropdown renders OUTSIDE the step container, so options are
+  page-wide), then (2) type only the NATIONAL digits key-by-key (`pressSequentially`) — the
+  widget owns `+380`. The phone `code` must be an **assigned** UA mobile prefix (libphonenumber
+  rejects unassigned ones → submit stays disabled); see `UA_MOBILE_CODES` in `randomizers.ts`.
 - Keep comments sparse: class/module headers and genuinely non-obvious logic only — not a comment
   on every variable.
 

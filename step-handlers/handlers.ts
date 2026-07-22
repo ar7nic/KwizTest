@@ -74,11 +74,15 @@ const userInfoPhone: StepHandler = {
   name: 'user-info-phone',
   recognize: (quiz) => quiz.isStepVisible('user-info-phone'),
   act: async (quiz, user) => {
-    const tel = quiz.stepTelInput('user-info-phone');
-    // The widget already owns the +380 prefix — type only the NATIONAL digits (strip +380),
-    // key-by-key, so per-keystroke validation fires. Typing the full +380… number here
-    // double-encodes the prefix and leaves the submit button disabled.
+    // intl-tel-input validates against the SELECTED country, and the geo default varies by
+    // runner (Ukraine locally, US on CI → any +380 number reads as invalid there). Force
+    // Ukraine first, then type only the NATIONAL digits (the widget owns +380), key-by-key so
+    // per-keystroke validation enables the submit button.
+    await quiz.stepCountryButton('user-info-phone').click();
+    await quiz.countryOption('ua').click();
+
     const national = user.parentPhone.replace(/^\+?380/, '');
+    const tel = quiz.stepTelInput('user-info-phone');
     await tel.click();
     await tel.fill('');
     await tel.pressSequentially(national, { delay: 40 });

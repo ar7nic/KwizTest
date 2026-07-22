@@ -101,6 +101,14 @@ vs `randomizers.ts` (`randomPhone`/`randomEmail`/`randomPick`). Slot cleanup rep
   page-wide), then (2) type only the NATIONAL digits key-by-key (`pressSequentially`) — the
   widget owns `+380`. The phone `code` must be an **assigned** UA mobile prefix (libphonenumber
   rejects unassigned ones → submit stays disabled); see `UA_MOBILE_CODES` in `randomizers.ts`.
+- Exit-intent popup: a `popup-leaving-page` modal (inside `.ui-modal__content`) intermittently
+  overlays ANY step. It has no `data-step-name`, so it's dismissed in the walk loop (and at the
+  start of `book()`), **before** `isBookingPage()` — because `isVisible()` ignores occlusion, an
+  un-dismissed modal makes booking read as "visible" while covering the button, so the click times
+  out. Close via the X (`leavingModalClose`), never its "Завершити бронювання" CTA.
+- Booking lives on the `lesson-time-select` step (day/time slots + a real `<button>` "Забронювати
+  урок"); `isBookingVisible()`/`bookingButton()` match it by button role. The walk stops there
+  without needing a `lesson-time-select` handler.
 - Keep comments sparse: class/module headers and genuinely non-obvious logic only — not a comment
   on every variable.
 

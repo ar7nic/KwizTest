@@ -85,6 +85,23 @@ export class QuizPage extends BasePage {
     return this.el(`${step} → email input`, this.stepContainer(step).locator('//input[@name="email"]'));
   }
 
+  // Exit-intent "leaving page" popup — no data-step-name; renders near the page root as a
+  // modal overlay that can appear over ANY step, so it is page-scoped, not container-scoped.
+  isLeavingModalVisible(): Promise<boolean> {
+    return this.page.locator('[class*="popup-leaving-page"]').first().isVisible();
+  }
+
+  async waitForLeavingModalHidden(timeout: number): Promise<void> {
+    await this.page.locator('[class*="popup-leaving-page"]').first().waitFor({ state: 'hidden', timeout });
+  }
+
+  leavingModalClose(): Element {
+    return this.el(
+      'leaving-page popup → close',
+      this.page.locator('.ui-modal__content:has([class*="popup-leaving-page"]) button.ui-modal__close-btn'),
+    );
+  }
+
   // The parent-role dialog has no data-step-name, so it is scoped by role, not by container.
   parentRoleButton(): Element {
     return this.el(

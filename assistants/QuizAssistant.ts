@@ -26,9 +26,11 @@ import { actWithCache, type CachedAction } from '../ai/actionCache';
 
 /** What the AI is told to do on an unknown/changed quiz screen. */
 const HEAL_INSTRUCTION =
-  'This screen is one step of a sign-up quiz for a kids online English school. Pick a ' +
-  'single sensible answer to move forward (choose any reasonable option, then click the ' +
-  'continue/next button). Never click a final booking, pay, or submit-order button.';
+  'This screen is one step of a sign-up quiz for a kids online English school. If a ' +
+  'promotional or exit-intent popup/modal is overlaying the screen, close it by clicking its ' +
+  'close (X) button to continue. Otherwise pick a single sensible answer to move forward ' +
+  '(choose any reasonable option, then click the continue/next button). Never click a final ' +
+  'booking, pay, or submit-order button.';
 
 /** Response-match helpers (paths sourced from config — no duplicated URL strings here). */
 const ACCOUNT_RE = new RegExp(ACCOUNT_UPDATE_URL_PATTERN);
@@ -60,6 +62,10 @@ export class QuizAssistant extends BaseAssistant {
     let stuck = 0;
 
     for (let i = 1; i <= LOOP.MAX_STEPS; i++) {
+      // Clear the exit-intent popup FIRST: it can overlay any step (incl. booking), and since
+      // Playwright's isVisible() ignores occlusion, an un-dismissed modal would let isBookingPage()
+      // return true while covering the button — book()'s click would then time out.
+      if (await this.dismissBlockingModal()) continue;
       if (await this.isBookingPage()) return; // reached booking — stop, do not click
 
       const handler = await this.currentHandler();
@@ -108,6 +114,7 @@ export class QuizAssistant extends BaseAssistant {
       { timeout: 30_000 },
     );
 
+    await this.dismissBlockingModal(); // the exit-intent popup can cover the booking button
     await this.quiz.bookingButton().click();
 
     const lessonRes = await lessonWait;
@@ -247,6 +254,13 @@ export class QuizAssistant extends BaseAssistant {
    * or nav buttons), then a continue button if present. Returns a label of what it did.
    */
   private async pickRandomAnswer(): Promise<string> {
+    // An exit-intent popup blocks everything and exposes only an icon-only close (no text) +
+    // a booking CTA — neither is a pickable answer button, so dismiss it explicitly first.
+    if (await this.quiz.isLeavingModalVisible()) {
+      await this.quiz.leavingModalClose().click().catch(() => {});
+      return 'closed leaving-page popup';
+    }
+
     const candidates: { loc: Locator; name: string; continue: boolean }[] = [];
     for (const btn of await this.quiz.answerButtons().all()) {
       if (!(await btn.isVisible().catch(() => false))) continue;
@@ -290,6 +304,21 @@ export class QuizAssistant extends BaseAssistant {
 
   private isBookingPage(): Promise<boolean> {
     return this.quiz.isBookingVisible();
+  }
+
+  /**
+   * Close the exit-intent "leaving page" popup if it is overlaying the quiz. It has no
+   * `data-step-name` and can appear over any step, so it is handled here (not as a step
+   * handler). Dismiss via the X — never the "Завершити бронювання" CTA (booking is deferred
+   * to {@link book}). Returns true if a popup was dismissed.
+   */
+  private async dismissBlockingModal(): Promise<boolean> {
+    if (!(await this.quiz.isLeavingModalVisible())) return false;
+    await test.step('Dismiss leaving-page popup', async () => {
+      await this.quiz.leavingModalClose().click();
+      await this.quiz.waitForLeavingModalHidden(LOOP.STEP_TIMEOUT_MS).catch(() => {});
+    });
+    return true;
   }
 
   /** Wait for the just-acted step to unmount (or booking to appear) before advancing. */

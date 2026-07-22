@@ -1,1 +1,1 @@
-[{"uid":"373cd822714e5051","name":"book a trial lesson and verify creation (auto-cancels in teardown) @book","time":{"start":1784708000136,"stop":1784708023769,"duration":23633},"status":"passed","severity":"normal"}]
+[{"uid":"87949650eb710c55","name":"book a trial lesson and verify creation (auto-cancels in teardown) @book","time":{"start":1784709927012,"stop":1784710017304,"duration":90292},"status":"broken","severity":"normal"}]

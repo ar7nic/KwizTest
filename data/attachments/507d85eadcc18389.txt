@@ -1,0 +1,1 @@
+AI heal failed (Stagehand observe returned no actions) → random

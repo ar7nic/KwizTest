@@ -75,12 +75,13 @@ const userInfoPhone: StepHandler = {
   recognize: (quiz) => quiz.isStepVisible('user-info-phone'),
   act: async (quiz, user) => {
     const tel = quiz.stepTelInput('user-info-phone');
-    // Type the FULL +380 number so the intl widget switches to Ukraine on its own, regardless
-    // of the geo-detected default country (US on CI runners → wrong length otherwise). Clear
-    // first, then key-by-key so per-keystroke validation fires and enables the submit button.
+    // The widget already owns the +380 prefix — type only the NATIONAL digits (strip +380),
+    // key-by-key, so per-keystroke validation fires. Typing the full +380… number here
+    // double-encodes the prefix and leaves the submit button disabled.
+    const national = user.parentPhone.replace(/^\+?380/, '');
     await tel.click();
     await tel.fill('');
-    await tel.pressSequentially(user.parentPhone, { delay: 40 });
+    await tel.pressSequentially(national, { delay: 40 });
     await quiz.stepButton('user-info-phone', 'Продовжити').click();
   },
 };

@@ -182,9 +182,11 @@ export class QuizAssistant extends BaseAssistant {
           picked = await this.aiHeal(failedStep);
           via = 'ai';
         } catch (err) {
-          info.annotations.push({
-            type: 'self-heal',
-            description: `AI heal failed (${(err as Error).message}) → random`,
+          // Keep the AI-failure reason INSIDE this step (an attachment), not as a
+          // test-level annotation — annotations are hoisted above the step timeline.
+          await info.attach('self-heal-ai-error', {
+            body: `AI heal failed (${(err as Error).message}) → random`,
+            contentType: 'text/plain',
           });
           picked = await this.pickRandomAnswer();
           via = 'random-fallback';
@@ -196,7 +198,6 @@ export class QuizAssistant extends BaseAssistant {
 
       const summary = `self-heal ${reason}${failedStep ? ` @${failedStep}` : ''} via ${via} → "${picked}"`;
       console.log(`[quiz] ${summary}`);
-      info.annotations.push({ type: 'self-heal', description: summary });
 
       await this.page.waitForTimeout(500);
       await info.attach('self-heal-after', {
@@ -236,7 +237,8 @@ export class QuizAssistant extends BaseAssistant {
       },
     });
 
-    test.info().annotations.push({ type: 'self-heal-source', description: source });
+    // Attach (not annotate) so it stays nested in the self-heal step, not hoisted on top.
+    await test.info().attach('self-heal-source', { body: source, contentType: 'text/plain' });
     return label;
   }
 

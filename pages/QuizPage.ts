@@ -64,11 +64,11 @@ export class QuizPage extends BasePage {
   }
 
   stepTelInput(step: string): Element {
-    return this.el(`${step} → phone input`, this.stepContainer(step).locator('input[type="tel"]'));
+    return this.el(`${step} → phone input`, this.stepContainer(step).locator('//input[@type="tel"]'));
   }
 
   stepEmailInput(step: string): Element {
-    return this.el(`${step} → email input`, this.stepContainer(step).locator('input[name="email"]'));
+    return this.el(`${step} → email input`, this.stepContainer(step).locator('//input[@name="email"]'));
   }
 
   // The parent-role dialog has no data-step-name, so it is scoped by role, not by container.

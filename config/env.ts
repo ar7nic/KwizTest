@@ -33,12 +33,6 @@ export const env = {
   /** Full quiz start URL. Falls back to the default in monitor.config if unset. */
   START_URL: maybe('START_URL'),
 
-  /**
-   * Domain for the test email (local part `ar7test` is fixed in monitor.config).
-   * `undefined` until the team agrees a test domain — see TODO in monitor.config.
-   */
-  EMAIL_DOMAIN: maybe('EMAIL_DOMAIN'),
-
   /** Anthropic key for the Stagehand AI fallback. Read lazily by ai/stagehand.ts. */
   ANTHROPIC_API_KEY: maybe('ANTHROPIC_API_KEY'),
 

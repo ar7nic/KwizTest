@@ -66,12 +66,6 @@ export const AB_VARIANT_PIN = {
 export const EMAIL_MARKER = 'ar7test';
 
 /**
- * Email domain for generated accounts. Defaults to `test.com` (the domain from the
- * Phase-2 sample, accepted on stage); override via the EMAIL_DOMAIN env var.
- */
-export const EMAIL_DOMAIN = env.EMAIL_DOMAIN ?? 'test.com';
-
-/**
  * Console/pageerror allowlist — third-party noise (analytics, chat widgets, ads,
  * unrelated CDNs). Layer 1 fails a test ONLY on errors that match NONE of these.
  *

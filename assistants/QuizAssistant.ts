@@ -55,7 +55,6 @@ export class QuizAssistant extends BaseAssistant {
   @step('Quiz → walk to booking page (no booking)')
   async walkToBooking(user: TestUser): Promise<void> {
     await this.open(START_URL);
-    await this.dismissCloseModal();
 
     let lastStep = '';
     let stuck = 0;
@@ -289,15 +288,6 @@ export class QuizAssistant extends BaseAssistant {
 
   private isBookingPage(): Promise<boolean> {
     return this.quiz.isBookingVisible();
-  }
-
-  /** Close the initial modal (no data-step-name) if it appears. */
-  private async dismissCloseModal(): Promise<void> {
-    try {
-      await this.quiz.closeModalButton().click({ timeout: 8000 });
-    } catch {
-      // No modal on this run — continue.
-    }
   }
 
   /** Wait for the just-acted step to unmount (or booking to appear) before advancing. */

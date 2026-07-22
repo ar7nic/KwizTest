@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
-// Load .env before config is evaluated (secrets, BASE_URL, EMAIL_DOMAIN, …).
+// Load .env before config is evaluated (secrets, BASE_URL, …).
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const BASE_URL = process.env.BASE_URL;

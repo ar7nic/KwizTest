@@ -9,11 +9,105 @@ booking a trial lesson; completing it creates **real** stage entities (teardown 
 > is static: steps are matched by a **marker** (`data-step-name`), not by position, and unknown
 > screens are handled by an AI fallback.
 
-The start URL is composed from `BASE_URL` (in `.env`) + the start route (`PATHS.START` in
-`config/monitor.config.ts`); override the whole URL with `START_URL` if needed.
-
 **Golden rule:** never invent step locators, endpoints, selectors, or payloads. Anything unknown
 stays an explicit `null`/TODO hook in `config/monitor.config.ts` so it fails loud rather than guesses.
+
+## Contents
+
+- [Getting started](#getting-started)
+- [Running locally](#running-locally)
+- [Running on CI](#running-on-ci)
+- [Architecture — three layers](#architecture--three-layers)
+- [Slot cleanup](#slot-cleanup)
+- [AI self-heal (Stagehand)](#ai-self-heal-stagehand)
+- [Reading the self-heal log](#reading-the-self-heal-log--classifying-steps)
+- [Locators live only in `pages/`](#locators-live-only-in-pages)
+- [Config hooks / open decisions](#config-hooks--open-decisions)
+- [A/B-metric protection](#ab-metric-protection)
+- [Project layout](#project-layout)
+
+---
+
+## Getting started
+
+```bash
+npm install
+cp .env.example .env      # then set BASE_URL (the stage origin); ANTHROPIC_API_KEY is optional
+npx playwright install --with-deps chromium
+npm run typecheck
+```
+
+`BASE_URL` is **required** and lives only in `.env` (CI reads it from a repo variable — see
+[Running on CI](#running-on-ci)). The start URL is composed from `BASE_URL` + the start route
+(`PATHS.START` in `config/monitor.config.ts`); override the whole URL with `START_URL` if needed.
+Secrets never go in code — only `.env` / CI secrets.
+
+Decorators are **standard/TC39** (Playwright's transpiler) → `tsconfig` has `experimentalDecorators`
+OFF.
+
+### Scripts
+
+| Script | Purpose |
+|--------|---------|
+| `npm run typecheck` | `tsc --noEmit` — the fast gate. |
+| `npm test` | Run the monitor. Do **not** pass `--reporter=` (disables Allure + drops cleanup evidence). |
+| `npx playwright test --grep @book` | Single tagged run: real booking + auto-cancel in teardown. |
+| `npm run test:list` | Collect specs without running (config sanity). |
+| `npm run codegen` | Playwright codegen on the start URL from `.env` (manual walk / recapture). |
+| `npm run allure:serve` | Generate + open the Allure report (needs Java on PATH). |
+| `npm run clean` | Delete generated artifacts/reports (`test-results/`, `allure-results/`, `allure-report/`, `playwright-report/`, `blob-report/`). |
+
+---
+
+## Running locally
+
+```bash
+npm test                            # full monitor — LIVE site, creates real entities
+npx playwright test --grep @book    # just the booking spec
+```
+
+Each run walks the live quiz, books a **real** trial lesson, and cancels it in teardown. Notes:
+
+- **Do not pass `--reporter=`** — it disables Allure, which drops the step attachments and the
+  cleanup/cancel evidence.
+- Confirm cleanup returned **200** in `allure-results/*.json` — a failed cancel **leaks** the slot.
+- The suite is single-worker (`workers: 1`) because Stagehand shares the test's browser over CDP and
+  real bookings must stay serial.
+- `npm run allure:serve` opens the report (needs Java — the Allure 2 CLI is a Java app).
+
+---
+
+## Running on CI
+
+CI is a single workflow, **`.github/workflows/monitor.yml`**, that runs the live monitor and
+publishes the Allure report. It is **manual-only** (`workflow_dispatch`) — it is not a PR gate and
+never runs on push/schedule, because it creates real stage entities.
+
+**Trigger it:** GitHub → **Actions** → **Quiz monitor** → **Run workflow**.
+
+**One-time repo configuration** (Settings → Secrets and variables → Actions):
+
+| Type | Name | Value | Required |
+|------|------|-------|----------|
+| Variable | `BASE_URL` | the stage origin, e.g. `https://<stage-host>` | **yes** |
+| Secret | `ANTHROPIC_API_KEY` | Anthropic key for AI self-heal | no (falls back to random) |
+
+Two more one-time settings so the report can publish to **`gh-pages`**:
+
+1. **Settings → Actions → General → Workflow permissions → Read and write permissions** (lets the
+   run push to `gh-pages`).
+2. After the first successful run, **Settings → Pages → Source = Deploy from a branch → `gh-pages` /
+   `(root)`**. The report is then served at `https://<owner>.github.io/<repo>/`.
+
+`GITHUB_TOKEN` is provided automatically — do not add it.
+
+**What a run does:**
+1. `npm ci` + `npx playwright install` + a pinned JDK (for the Allure CLI).
+2. `npm test` — walks the live quiz, books + cancels a real lesson.
+3. Uploads `allure-results` as an artifact (30-day retention).
+4. Generates the Allure report (carrying trend history from the previously published `gh-pages`
+   report — the first run has none and skips this cleanly) and publishes it to `gh-pages`.
+5. On failure, uploads a debug bundle (traces, screenshots, videos, Stagehand cache).
 
 ---
 
@@ -67,19 +161,6 @@ Completing the quiz books a **real** slot, so teardown cancels it (`fixtures/cle
 
 ---
 
-## Reading the self-heal log & classifying steps
-
-Each AI-fallback (self-heal) event is logged with **which** step and **why** (`changed` vs `new`).
-Use that log to classify steps **by hand** — the code does not decide this:
-- steps that almost never self-heal → genuinely **stable** (a committed cache entry is fine);
-- steps that self-heal often → **mutable** (keep them on the AI fallback; do not commit a cache).
-
-The action cache (`.stagehand-cache/`, `ai/actionCache.ts`) is **warm-but-disposable** and **never
-committed** — it changes constantly as the quiz mutates. In CI it is restored/saved via
-`actions/cache` (fresh key per run + prefix `restore-keys`).
-
----
-
 ## AI self-heal (Stagehand)
 
 Self-heal uses **Stagehand v3** (`ai/stagehand.ts`) driving the **same browser** as the test:
@@ -97,6 +178,19 @@ Self-heal uses **Stagehand v3** (`ai/stagehand.ts`) driving the **same browser**
   self-heals (re-observes) on a miss. If the AI errors or `ANTHROPIC_API_KEY` is unset, it falls
   back to a random valid answer.
 - **Enable:** set `ANTHROPIC_API_KEY` in `.env`. Without it, self-heal is the random-answer heuristic.
+
+---
+
+## Reading the self-heal log & classifying steps
+
+Each AI-fallback (self-heal) event is logged with **which** step and **why** (`changed` vs `new`).
+Use that log to classify steps **by hand** — the code does not decide this:
+- steps that almost never self-heal → genuinely **stable** (a committed cache entry is fine);
+- steps that self-heal often → **mutable** (keep them on the AI fallback; do not commit a cache).
+
+The action cache (`.stagehand-cache/`, `ai/actionCache.ts`) is **warm-but-disposable** and **never
+committed** — it changes constantly as the quiz mutates. In CI it is restored/saved via
+`actions/cache` (fresh key per run + prefix `restore-keys`).
 
 ---
 
@@ -118,7 +212,6 @@ Explicit hooks in `config/monitor.config.ts`, unset/disabled until confirmed —
 | Hook | Where | What is needed |
 |------|-------|----------------|
 | A/B variant pin | `AB_VARIANT_PIN` (`enabled: false`) | Mechanism to force a variant (URL param / cookie / flag override). |
-| Test email domain | `EMAIL_DOMAIN` (env) | Agree the domain. Defaults to `test.com`; the `ar7test` marker is **fixed** in code. |
 | `data-step-name` fallback | `RECOGNIZER` | Where the marker is ever absent, the agreed role+name fallback. |
 
 ---
@@ -126,36 +219,10 @@ Explicit hooks in `config/monitor.config.ts`, unset/disabled until confirmed —
 ## A/B-metric protection
 
 Every test account is **recognizable** so its traffic can be excluded from A/B metrics: a **unique**
-email per run with the fixed marker `ar7test` — `ar7test+<unique-suffix>@<domain>` (see
-`helpers/randomizers.ts`). The marker is fixed in code; only `<domain>` is configurable via
-`EMAIL_DOMAIN`.
-
----
-
-## Setup
-
-```bash
-npm install
-cp .env.example .env      # then fill BASE_URL (the stage origin), EMAIL_DOMAIN, ANTHROPIC_API_KEY, …
-npm run typecheck
-```
-
-Secrets (`ANTHROPIC_API_KEY`) come from the environment / CI secrets only — never commit `.env`.
-The origin lives once in `BASE_URL`; all quiz/API URLs are composed from it + relative `PATHS`.
-
-### Scripts
-
-| Script | Purpose |
-|--------|---------|
-| `npm run typecheck` | `tsc --noEmit` — the fast gate. |
-| `npm test` | Run the monitor. Do **not** pass `--reporter=` (disables Allure + drops cleanup evidence). |
-| `npx playwright test --grep @book` | Single tagged run: real booking + auto-cancel in teardown. |
-| `npm run test:list` | Collect specs without running (config sanity). |
-| `npm run codegen` | Open Playwright codegen on the quiz start URL (manual walk / recapture). |
-| `npm run allure:serve` | Generate + open the Allure report (needs Java on PATH). |
-
-Decorators are **standard/TC39** (Playwright's transpiler) → `tsconfig` has `experimentalDecorators`
-OFF.
+email per run with the fixed marker `ar7test` — `ar7test+<unique-suffix>@test.com` (see
+`helpers/randomizers.ts`). The phone is a fake, unassigned Ukrainian mobile number so it never
+reaches a real subscriber. Both the marker and the email domain are fixed in code (the funnel
+accepts any domain, so no config is needed).
 
 ---
 
@@ -174,6 +241,7 @@ config/         env, testData, monitor.config (BASE_URL + PATHS, tunables, confi
 helpers/        data.ts (TestUser factory) + randomizers.ts (phone/email/pick)
 fixtures/       DI container + observer/data/cleanup + composed test/expect
 tests/          specs — quiz-booking.spec.ts (@book)
+scripts/        codegen.cjs (env-driven Playwright codegen launcher)
 .github/workflows/  monitor.yml (agentic; manual-only, publishes Allure to gh-pages)
 ```
 

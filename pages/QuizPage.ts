@@ -82,8 +82,4 @@ export class QuizPage extends BasePage {
   bookingButton(): Element {
     return this.el('Booking button', this.page.getByRole('button', { name: BOOKING_BUTTON }));
   }
-
-  closeModalButton(): Element {
-    return this.el('Close modal button', this.page.getByRole('button', { name: 'Close' }));
-  }
 }

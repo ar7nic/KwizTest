@@ -24,8 +24,6 @@ jobs:
       # Origin of the environment under test — set as a repo variable (Settings → Variables).
       BASE_URL: ${{ vars.BASE_URL }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      # TODO(email-domain): set as a repo variable once the test domain is agreed.
-      EMAIL_DOMAIN: ${{ vars.EMAIL_DOMAIN }}
     steps:
       - uses: actions/checkout@v4
 
